@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Sybelles pistes: a peak, a run line and a race gate (red / blue) -->
+  <rect width="64" height="64" rx="14" fill="#0b1730"/>
+  <path d="M6 50 L26 18 L36 32 L42 24 L58 50 Z" fill="#1f3558"/>
+  <path d="M26 18 L31 26 L27 27 L33 33 L20 30 Z" fill="#dff3ff" opacity=".9"/>
+  <path d="M27 22 C34 30 22 36 32 42 S44 46 40 52" fill="none" stroke="#7fd4ff" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M46 30v14" stroke="#eaf1fb" stroke-width="1.6"/><path d="M46.6 30h8l-2 3 2 3h-8z" fill="#e5333f"/>
+  <path d="M14 34v12" stroke="#eaf1fb" stroke-width="1.6"/><path d="M14.6 34h7l-2 2.6 2 2.6h-7z" fill="#2f6fe0"/>
+</svg>

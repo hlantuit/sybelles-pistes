@@ -1,0 +1,16 @@
+{
+  "name": "sybelles-pistes",
+  "private": true,
+  "type": "module",
+  "description": "Statistics of every ski run of Les Sybelles from OpenStreetMap and the IGN RGE ALTI",
+  "scripts": {
+    "osm": "node scripts/fetch-osm.mjs",
+    "build": "node scripts/build.mjs",
+    "meltout": "node scripts/meltout.mjs",
+    "data": "node scripts/fetch-osm.mjs && node scripts/build.mjs",
+    "test": "node tests/run.mjs . shots"
+  },
+  "devDependencies": {
+    "geotiff": "2.1.3"
+  }
+}
