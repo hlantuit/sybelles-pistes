@@ -2,12 +2,19 @@
 # cached between runs. Run it by hand from Actions → Update data → Run workflow (meltout: also redo Sentinel-2).
 name: Update data
 on:
-  schedule: [{ cron: '23 4 3 * *' }]
+  schedule:
+    - cron: '23 4 3 * *'
   workflow_dispatch:
     inputs:
-      meltout: { description: 'Also recompute the Sentinel-2 melt-out dates', type: boolean, default: false }
-permissions: { contents: write }
-concurrency: { group: update-data, cancel-in-progress: false }
+      meltout:
+        description: 'Also recompute the Sentinel-2 melt-out dates'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: update-data
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,9 +22,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with:
+          node-version: 22
       - uses: actions/cache@v4
-        with: { path: cache, key: sybelles-cache-${{ github.run_id }}, restore-keys: sybelles-cache- }
+        with:
+          path: cache
+          key: sybelles-cache-${{ github.run_id }}
+          restore-keys: sybelles-cache-
       - run: npm install --no-audit --no-fund
       - run: node scripts/fetch-osm.mjs
       - if: ${{ inputs.meltout }}
@@ -25,8 +36,10 @@ jobs:
       - run: node scripts/build.mjs
       - name: Commit
         run: |
-          git config user.name 'sybelles-bot'; git config user.email 'actions@users.noreply.github.com'
+          git config user.name 'sybelles-bot'
+          git config user.email 'actions@users.noreply.github.com'
           if git diff --quiet -- data; then echo 'no change'; exit 0; fi
           sh scripts/bump-version.sh
-          git add data index.html && git commit -m "Data: monthly refresh $(date -u +%F)"
+          git add data index.html
+          git commit -m "Data: monthly refresh $(date -u +%F)"
           for i in 1 2 3; do git pull --rebase -X theirs && git push && break; sleep 5; done
