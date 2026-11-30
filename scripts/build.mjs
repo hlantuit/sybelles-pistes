@@ -431,7 +431,7 @@ writeJSON('data/runs.json', { meta, resorts, runs, lifts: lifts.map(l => ({ id: 
 writeJSON('data/profiles.json', profiles);
 writeJSON('data/graph.json', { nodes: nodesOut, edges, geom: edgeGeom });
 writeJSON('data/routes.json', routes);
-writeJSON('data/famous.json', famous);
+if (famous.length || !fs.existsSync('data/famous.json')) writeJSON('data/famous.json', famous); else log('famous runs: keeping the previous data/famous.json');
 writeJSON('data/quality.json', quality);
 // map layers: one feature per run (all its pieces) + lifts
 const runGeo = { type: 'FeatureCollection', features: runs.map(r => ({ type: 'Feature', id: runs.indexOf(r), properties: { id: r.id, name: r.name, c: r.colour, l: r.liaison ? 1 : 0 }, geometry: { type: 'MultiLineString', coordinates: segs.filter(s => s.run === r.id).map(s => simplify(s.coords, 4)) } })) };
