@@ -1,7 +1,7 @@
 // Builds every statistic of the site from cache/osm.json (OpenStreetMap) and the IGN RGE ALTI (fetched and cached in
 // cache/dem). Writes data/*.json. Usage: node scripts/fetch-osm.mjs && node scripts/build.mjs
 import fs from 'node:fs';
-import { BBOX, KEEP, OTHER_AREAS, RESORTS, FAMOUS, COLOUR, RANK, SNAP_M, LIFT_SNAP_M, STEP_M, DEM_RES, COARSE_RES, HORIZON_KM, SKI_SPEED, LIFT_SPEED, LIFT_WAIT_S } from './config.mjs';
+import { EXCLUDE_DIFFICULTY, EXCLUDE_NAMES, BBOX, KEEP, OTHER_AREAS, RESORTS, FAMOUS, COLOUR, RANK, SNAP_M, LIFT_SNAP_M, STEP_M, DEM_RES, COARSE_RES, HORIZON_KM, SKI_SPEED, LIFT_SPEED, LIFT_WAIT_S } from './config.mjs';
 import { hav, localFrame, tiledDem, sunPos, writeJSON, D2R, R2D, LIDAR, RGEALTI } from './lib/geo.mjs';
 
 const t0 = Date.now(); const log = (...a) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)} s]`, ...a);
@@ -22,6 +22,7 @@ for (const e of osm.elements) {
   if (e.type !== 'way' || !e.geometry || !e.tags) continue;
   const c = coordsOf(e); if (!inside(c)) continue;
   if (e.tags['piste:type'] === 'downhill') {
+    if (EXCLUDE_DIFFICULTY.has(e.tags['piste:difficulty']) || EXCLUDE_NAMES.test(e.tags.name || e.tags['piste:name'] || '')) continue;
     const closed = e.nodes[0] === e.nodes.at(-1);
     const d = e.tags['piste:difficulty'] || '';
     const rec = { osm: e.id, name: (e.tags.name || e.tags['piste:name'] || '').trim(), d, colour: COLOUR[d] || 'unknown', coords: c, nodes: e.nodes, groomed: e.tags['piste:grooming'] || '', lit: e.tags.lit === 'yes' || e.tags['piste:lit'] === 'yes' };

@@ -31,5 +31,6 @@ Owner: a scientist; answers short, in English; FR is the site default, EN via to
 `data.js` (loading, plain-language text, similarity), `i18n.js`. Vendor: maplibre-gl 5.24.1, d3 v7.
 
 ## Known limits
-OSM coverage ≈ 152 named runs / 156 km (resorts advertise more). Loose run ends are listed on the Method page and flagged
+Off-piste routes (freeride) and the Col du Glandon runs are excluded on purpose (`config.mjs` EXCLUDE_*; owner: nobody uses Col du Glandon).
+OSM coverage ≈ 145 named runs (resorts advertise more). Loose run ends are listed on the Method page and flagged
 "connexion incertaine", never as dead ends. Saint-Colomban is not reached by the tours (OSM link gaps). No opening info.

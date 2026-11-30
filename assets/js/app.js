@@ -42,7 +42,7 @@ async function route() {
 }
 
 // ---------- home: map + key figures ----------
-const filt = { colours: new Set(['green', 'blue', 'red', 'black', 'off']), resort: '' };
+const filt = { colours: new Set(['green', 'blue', 'red', 'black']), resort: '' };
 function home() {
   if (mapApi) { mapApi.map.remove(); mapApi = null; }
   const named = D.named; const km = named.reduce((t, r) => t + r.len, 0);
@@ -53,11 +53,11 @@ function home() {
   <section class="hero"><div class="map-wrap"><div id="map"></div><div class="map-loading" id="map-loading">${L('Chargement du relief…', 'Loading terrain…')}</div>
     <div class="mapbar">
       <div class="search"><input type="search" id="q" placeholder="${L('Chercher une piste ou une remontée…', 'Search a run or a lift…')}" autocomplete="off" aria-label="${L('Chercher', 'Search')}"><div class="suggest" hidden></div></div>
-      <div class="chips" id="chips">${['green', 'blue', 'red', 'black', 'off'].map(c => `<button data-c="${c}" class="${filt.colours.has(c) ? 'on' : ''}" title="${colourName(c, true)}">${dot(c)}<span class="sr-only">${colourName(c)}</span></button>`).join('')}</div>
+      <div class="chips" id="chips">${['green', 'blue', 'red', 'black'].map(c => `<button data-c="${c}" class="${filt.colours.has(c) ? 'on' : ''}" title="${colourName(c, true)}">${dot(c)}<span class="sr-only">${colourName(c)}</span></button>`).join('')}</div>
       <select id="resort" aria-label="${L('Station', 'Resort')}"><option value="">${L('Toutes les stations', 'All resorts')}</option>${D.resorts.map(r => `<option value="${r.id}" ${filt.resort === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>
       <button class="btn" id="b3d" aria-pressed="false">3D</button>
     </div>
-    <div class="legend"><span>${dot('green')}${L('verte', 'green')}</span><span>${dot('blue')}${L('bleue', 'blue')}</span><span>${dot('red')}${L('rouge', 'red')}</span><span>${dot('black')}${L('noire', 'black')}</span><span>${dot('off')}${L('itinéraire', 'off-piste route')}</span><span><i class="lift"></i>${L('remontée', 'lift')}</span></div>
+    <div class="legend"><span>${dot('green')}${L('verte', 'green')}</span><span>${dot('blue')}${L('bleue', 'blue')}</span><span>${dot('red')}${L('rouge', 'red')}</span><span>${dot('black')}${L('noire', 'black')}</span><span><i class="lift"></i>${L('remontée', 'lift')}</span></div>
     <div class="mapcard" id="mapcard" hidden></div>
   </div></section>
   <section class="wrap section">
@@ -422,7 +422,7 @@ async function method() {
   <p>${L('Les pentes sont données en degrés, avec le pourcentage entre parenthèses (100 % = 45°). Repères mesurés sur le domaine :', 'Slopes are given in degrees, with the percentage alongside (100 % = 45°). Benchmarks measured on the area:')}</p>
   <table class="data" style="max-width:520px"><tbody>${ex.map(([d, t]) => `<tr><td>${t}</td><td>${deg(d)}</td><td>${degPct(d)}</td></tr>`).join('')}</tbody></table>
   <h3>${L('Les pistes', 'The runs')}</h3>
-  <p>${L('Tracés, couleurs et noms viennent d’OpenStreetMap (OSM). Les tronçons portant le même nom et la même couleur qui se touchent forment une piste ; quand une piste a des variantes, les chiffres suivent le plus long chemin de haut en bas. Les extrémités distantes de moins de 25 m sont raccordées ; les remontées sont reliées aux pistes à moins de 80 m de leurs gares. Une piste absente d’OSM n’apparaît pas ici, mais cela ne veut pas dire qu’elle n’existe pas.', 'Lines, colours and names come from OpenStreetMap (OSM). Touching pieces with the same name and colour form a run; when a run has variants, the numbers follow the longest top-to-bottom path. Ends less than 25 m apart are joined; lifts are linked to runs within 80 m of their stations. A run missing from OSM does not appear here, which does not mean it does not exist.')}</p>
+  <p>${L('Tracés, couleurs et noms viennent d’OpenStreetMap (OSM). Les tronçons portant le même nom et la même couleur qui se touchent forment une piste ; quand une piste a des variantes, les chiffres suivent le plus long chemin de haut en bas. Les extrémités distantes de moins de 25 m sont raccordées ; les remontées sont reliées aux pistes à moins de 80 m de leurs gares. Une piste absente d’OSM n’apparaît pas ici, mais cela ne veut pas dire qu’elle n’existe pas. Les itinéraires hors-piste et les pistes du col du Glandon (inutilisées) sont volontairement exclus.', 'Lines, colours and names come from OpenStreetMap (OSM). Touching pieces with the same name and colour form a run; when a run has variants, the numbers follow the longest top-to-bottom path. Ends less than 25 m apart are joined; lifts are linked to runs within 80 m of their stations. A run missing from OSM does not appear here, which does not mean it does not exist. Off-piste routes and the Col du Glandon runs (unused) are left out on purpose.')}</p>
   <h3>${L('Le relief', 'The terrain')}</h3>
   <p>${L('Altitudes : modèle numérique de terrain LiDAR HD de l’IGN (relevé laser, 50 cm), complété par le RGE ALTI là où il manque, échantillonné tous les ~1,8 m puis tous les 5 m le long de chaque piste. La pente est celle de la piste dans le sens de la descente, sur ±10 m : une route taillée dans un versant raide reste douce, comme pour le skieur.', 'Elevations: IGN LiDAR HD terrain model (laser survey, 50 cm), with the RGE ALTI where it is missing, sampled every ~1.8 m and then every 5 m along each run. The slope is the run’s own slope in the direction of travel, over ±10 m: a road cut into a steep hillside stays gentle, as it is for the skier.')}</p>
   <h3>${L('L’indice de difficulté', 'The difficulty index')}</h3>

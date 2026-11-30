@@ -5,6 +5,10 @@
 export const BBOX = { s: 45.15, w: 6.12, n: 45.33, e: 6.36 };
 export const KEEP = { s: 45.17, e: 6.33 }; // midpoint must be north of s and west of e
 export const OTHER_AREAS = /alpe d.huez|albiez/i;
+// Left out on purpose: off-piste routes (OSM piste:difficulty=freeride, shown orange) and the Col du Glandon runs,
+// which nobody uses (owner's knowledge of the area).
+export const EXCLUDE_DIFFICULTY = new Set(['freeride', 'extreme']);
+export const EXCLUDE_NAMES = /col du glandon/i;
 
 // Resorts: a run belongs to the resort whose reference point is nearest to the run's bottom half.
 // `village` = the front de neige used for "top to village" routes.
