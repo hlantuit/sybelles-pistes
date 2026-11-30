@@ -7,7 +7,8 @@ lifts, rankings, route records (longest descent, biggest drop, tours) and a rout
 
 Site: https://hlantuit.github.io/sybelles-pistes/ — sister site: https://hlantuit.github.io/corbier-meteo/
 
-## Data (all free and open)
+## Data
+- Official run list (names, colours, which runs exist): sybelles.ski interactive map (Lumiplan), © Les Sybelles.
 - Runs, lifts, ski-area outlines: © OpenStreetMap contributors (ODbL), via Overpass.
 - Terrain: IGN LiDAR HD terrain model (RGE ALTI where missing), Géoplateforme WMS-R, Etalab Open Licence.
 - Snow melt-out: Copernicus Sentinel-2 L2A scene classification (Earth Search, AWS open data).
@@ -15,6 +16,7 @@ Site: https://hlantuit.github.io/sybelles-pistes/ — sister site: https://hlant
 ## Update the data
 ```
 npm install
+node scripts/fetch-official.mjs # official run list -> data/sources/official.json
 node scripts/fetch-osm.mjs     # OSM -> cache/osm.json
 node scripts/meltout.mjs       # optional, slow (~20 min): Sentinel-2 -> data/meltout.json
 node scripts/build.mjs         # IGN terrain (cached in cache/dem) + statistics -> data/*.json

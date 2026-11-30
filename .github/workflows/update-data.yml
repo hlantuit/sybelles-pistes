@@ -30,6 +30,7 @@ jobs:
           key: sybelles-cache-${{ github.run_id }}
           restore-keys: sybelles-cache-
       - run: npm install --no-audit --no-fund
+      - run: node scripts/fetch-official.mjs
       - run: node scripts/fetch-osm.mjs
       - if: ${{ inputs.meltout }}
         run: node scripts/meltout.mjs

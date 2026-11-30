@@ -34,6 +34,72 @@ for (const e of osm.elements) {
 function parseDur(s) { if (!s) return null; const m = String(s).match(/^(\d+)(?::(\d+))?$/); if (!m) return null; return m[2] ? +m[1] * 60 + +m[2] : +m[1] * 60; }
 log('pistes', ways.length, 'areas', areas.length, 'lifts', lifts.length);
 
+// ---------- 1b. the official run list (sybelles.ski / Lumiplan) is the reference ----------
+// OSM ways that match an official run (GPS line, or name when the official run has no line) take its name and colour;
+// named OSM ways that match nothing are left out (not on the official map); official runs that OSM lacks are added from
+// their official GPS line, or listed as "on the official map but not drawn" when they have none.
+const OFFICIAL = fs.existsSync('data/sources/official.json') ? JSON.parse(fs.readFileSync('data/sources/official.json')) : null;
+const officialReport = { dropped: [], added: [], missing: [], matched: 0 };
+if (OFFICIAL) {
+  const strip = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/['’ʼ.-]/g, ' ').replace(/\bp\s+tit\b/g, 'petit').replace(/\b(le|la|les|l|de|des|du|d|piste)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  const base = s => strip(s).replace(/\b(haut|bas|inferieur|superieur)\b/g, '').replace(/\b([a-z]{3,})s\b/g, '$1').replace(/\s+/g, ' ').trim();
+  const SMALL = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'et', 'à', 'a']);
+  const title = s => s.toLowerCase().split(/(\s+|-)/).map((w, i) => (i && SMALL.has(w) ? w : w.replace(/^(l'|d')?(\p{L})/u, (m, p, c) => (p ? p : '') + c.toUpperCase()))).join('').replace(/^(l'|d')(\p{L})/u, (m, p, c) => p.toUpperCase() + c.toUpperCase()).replace(/\bJ-n\b/, 'J.-N.').replace(/\bJ-p\b/, 'J.-P.');
+  const O = OFFICIAL.trails.map(t => ({ ...t, pts: t.paths.flatMap(p => p.pts), b: base(t.name), title: title(t.name) }));
+  const CELL = 40; const og = new Map(); const ok = (x, y) => `${Math.floor(x / CELL)},${Math.floor(y / CELL)}`;
+  O.forEach((t, ti) => t.pts.forEach(p => { const [x, y] = LF.fwd(...p); const k = ok(x, y); if (!og.has(k)) og.set(k, []); og.get(k).push([ti, x, y]); }));
+  const nearOfficial = (p, R = 40) => { const [x, y] = LF.fwd(...p); const out = new Set(); const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const [ti, X, Y] of og.get(`${cx + i},${cy + j}`) || []) if (Math.hypot(X - x, Y - y) <= R) out.add(ti); return out; };
+  const dense = c => { const out = [c[0]]; for (let i = 1; i < c.length; i++) { const L = hav(c[i - 1], c[i]); const n = Math.max(1, Math.round(L / 10)); for (let k = 1; k <= n; k++) out.push([c[i - 1][0] + (c[i][0] - c[i - 1][0]) * k / n, c[i - 1][1] + (c[i][1] - c[i - 1][1]) * k / n]); } return out; };
+  const keep = [];
+  for (const w of ways) {
+    const P = dense(w.coords); const cnt = new Map(); P.forEach(p => nearOfficial(p).forEach(ti => cnt.set(ti, (cnt.get(ti) || 0) + 1)));
+    let best = -1, bs = 0; for (const [ti, c] of cnt) if (c / P.length > bs) { bs = c / P.length; best = ti; }
+    // 1. same name, 2. GPS line, 3. official name containing every word of the OSM name (same colour).
+    // Among same-name candidates: exact (with haut/bas) first, then those whose GPS line is under this way, then those
+    // without a GPS line (a same-name run elsewhere in the area has a line, and it is not here), then same colour.
+    const share = o => (cnt.get(O.indexOf(o)) || 0) / P.length;
+    let t = null, sameBase = [];
+    if (w.name) {
+      const nb = base(w.name), ns = strip(w.name);
+      sameBase = O.filter(o => o.b === nb);
+      const rank = o => (strip(o.name) === ns ? 8 : 0) + (share(o) >= 0.2 ? 4 : 0) + (!o.pts.length ? 2 : 0) + (o.colour === w.colour ? 1 : 0);
+      const c = sameBase.filter(o => share(o) >= 0.2 || !o.pts.length).sort((a, b) => rank(b) - rank(a));
+      const m = w.coords[Math.floor(w.coords.length / 2)];
+      const nearby = o => !o.pts.length || o.pts.some(p => hav(p, m) < 1500); // a same-name run in another resort is not this one
+      const exact = O.filter(o => strip(o.name) === ns && nearby(o));
+      t = exact.length === 1 ? exact[0] : c[0] || null;
+    }
+    if (process.env.DBG && new RegExp(process.env.DBG, 'i').test(w.name)) console.log('DBG', w.name, base(w.name), sameBase.map(o => o.name + ':' + o.b + ':' + share(o).toFixed(2) + ':' + o.pts.length), t?.name, bs.toFixed(2), O[best]?.name);
+    if (!t && bs >= 0.5) t = O[best];
+    if (!t && w.name) { const tok = base(w.name).split(' ').filter(x => x && !/^\d+$/.test(x)); const c = O.filter(o => o.colour === w.colour && tok.length && tok.every(x => o.b.split(' ').includes(x))); if (c.length === 1) t = c[0]; }
+    const len = P.length * 10;
+    if (!t) { if (!w.name && len < 400) { keep.push(w); continue; } officialReport.dropped.push({ name: w.name || null, colour: w.colour, osm: w.osm, len }); continue; }
+    // an OSM way without "haut"/"bas" in its name that stands for both official halves (it covers the other half's line,
+    // or the halves have no line) keeps the shared name: "Boulevards", not "Boulevards Bas"
+    const halves = O.filter(o => o !== t && o.b === t.b && /\b(haut|bas)$/i.test(o.name) && /\b(haut|bas)$/i.test(t.name));
+    const wHasHalf = /\b(haut|bas)\b/i.test(w.name || '');
+    const spans = !wHasHalf && halves.length && halves.some(o => share(o) >= 0.25 || !o.pts.length);
+    if (spans) halves.forEach(o => { o.used = true; });
+    w.name = spans ? title(t.name.replace(/\s+(haut|bas)$/i, '')) : t.title; w.colour = t.colour; w.d = { green: 'novice', blue: 'easy', red: 'intermediate', black: 'advanced' }[t.colour]; w.official = spans ? 'base-' + t.b : t.id; t.used = true; officialReport.matched++;
+    keep.push(w);
+  }
+  ways.length = 0; ways.push(...keep);
+  // official runs that the kept OSM ways do not cover: add their GPS line, or list them
+  const osmPts = new Set(); const cellK = p => { const [x, y] = LF.fwd(...p); return ok(x, y); };
+  ways.forEach(w => dense(w.coords).forEach(p => { const [x, y] = LF.fwd(...p); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) osmPts.add(`${Math.floor(x / CELL) + i},${Math.floor(y / CELL) + j}`); }));
+  let synth = -1; const nodeOf = new Map(); const nid = key => { if (!nodeOf.has(key)) nodeOf.set(key, synth--); return nodeOf.get(key); };
+  for (const t of O) {
+    if (t.pts.length) {
+      const covered = t.pts.filter(p => osmPts.has(cellK(p))).length / t.pts.length;
+      if (covered >= 0.5) { t.used = true; continue; }
+      for (const p of t.paths) { if (p.pts.length < 2) continue; const nodes = p.pts.map((_, i) => (i === 0 ? nid(p.a) : i === p.pts.length - 1 ? nid(p.b) : synth--));
+        ways.push({ osm: null, source: 'lumiplan', name: t.title, d: { green: 'novice', blue: 'easy', red: 'intermediate', black: 'advanced' }[t.colour], colour: t.colour, coords: p.pts, nodes, groomed: 'classic', lit: false, official: t.id }); }
+      t.used = true; officialReport.added.push({ name: t.title, colour: t.colour });
+    } else if (!t.used) officialReport.missing.push({ name: t.title, colour: t.colour });
+  }
+  log('official: matched', officialReport.matched, 'OSM ways, dropped', officialReport.dropped.length, ', added', officialReport.added.length, 'runs from official GPS,', officialReport.missing.length, 'official runs not drawn');
+} else log('::warning:: no official run list (data/sources/official.json): using OSM as is');
+
 // ---------- 2. DEM ----------
 const dem = tiledDem({ res: DEM_RES, size: 1000, cacheDir: 'cache/dem', layers: [LIDAR, RGEALTI] });
 const coarse = tiledDem({ res: COARSE_RES, size: 1000, cacheDir: 'cache/dem' });
@@ -119,9 +185,11 @@ log('segments', segs.length, 'graph nodes', gnodes.size, 'loose ends', loose.len
 
 // ---------- 4. runs = connected pieces with the same name and difficulty ----------
 const wParent = ways.map((_, i) => i); const wf = i => { while (wParent[i] !== i) i = wParent[i] = wParent[wParent[i]]; return i; };
-const keyOf = w => (w.name ? w.name.toLowerCase() : '') + '|' + w.d;
+const keyOf = w => (w.official ? 'official-' + w.official + '|' + w.name : (w.name ? w.name.toLowerCase() : '') + '|' + w.d);
 const byNode = new Map();
 segs.forEach(s => { for (const n of [s.a, s.b]) { const k = n + '#' + keyOf(ways[s.wi]); if (byNode.has(k)) { const a = wf(byNode.get(k)), b = wf(s.wi); if (a !== b) wParent[a] = b; } else byNode.set(k, s.wi); } });
+// every piece of one official run is one run, even where OSM leaves a gap between pieces
+{ const first = new Map(); ways.forEach((w, i) => { if (!w.official) return; const k = keyOf(w); if (first.has(k)) { const a = wf(first.get(k)), b = wf(i); if (a !== b) wParent[a] = b; } else first.set(k, i); }); }
 const groups = new Map(); ways.forEach((w, i) => { const r = wf(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(i); });
 const segsOf = new Map(); segs.forEach((s, i) => { const r = wf(s.wi); if (!segsOf.has(r)) segsOf.set(r, []); segsOf.get(r).push(i); });
 
@@ -148,7 +216,7 @@ for (const [r, wis] of groups) {
   const lower = coords.slice(Math.floor(coords.length / 2)); const resort = nearestResort([lower.reduce((s, p) => s + p[0], 0) / lower.length, lower.reduce((s, p) => s + p[1], 0) / lower.length]);
   let id = slug(`${w0.name || 'liaison'}-${resort.id}-${w0.colour}`); let k = 2; while (usedIds.has(id)) id = slug(`${w0.name || 'liaison'}-${resort.id}-${w0.colour}`) + '-' + k++; usedIds.add(id);
   const run = { id, name: w0.name, liaison: !w0.name, d: w0.d, colour: w0.colour, resort: resort.id, segs: si, path, coords, start: segs[path[0]].a, end: segs[path.at(-1)].b,
-    osm: [...new Set(wis.map(i => ways[i].osm))], groomed: wis.some(i => ways[i].groomed && ways[i].groomed !== 'backcountry'), lit: wis.some(i => ways[i].lit), parts: wis.length };
+    osm: [...new Set(wis.map(i => ways[i].osm).filter(Boolean))], official: wis.some(i => ways[i].source === 'lumiplan') ? 'line' : wis.some(i => ways[i].official) ? 'matched' : null, groomed: wis.some(i => ways[i].groomed && ways[i].groomed !== 'backcountry'), lit: wis.some(i => ways[i].lit), parts: wis.length };
   si.forEach(i => { segs[i].run = id; });
   runs.push(run);
 }
@@ -422,6 +490,7 @@ const quality = {
   mixedNames: Object.entries(ways.reduce((m, w) => { if (w.name) (m[w.name] ??= new Set()).add(w.colour); return m; }, {})).filter(([, s]) => s.size > 1).map(([n, s]) => [n, [...s]]),
   loose: loose.filter(l => !l.nearLift).map(l => { const w = ways[l.wi]; const g = G(l.node); const isEnd = segs.some(s => s.b === g.id); return { at: l.at, name: w.name || null, colour: w.colour, osm: w.osm, end: isEnd }; }),
   snapped: snaps,
+  official: OFFICIAL ? { fetched: OFFICIAL.fetched, source: OFFICIAL.source, ...officialReport } : null,
   liftsUnlinked: lifts.filter(l => !walk.some(w => w.a === l.nt) || !walk.some(w => w.b === l.nb)).map(l => ({ id: l.id, name: l.name, bottom: !walk.some(w => w.b === l.nb), top: !walk.some(w => w.a === l.nt) })),
 };
 const meta = { built: new Date().toISOString(), osm: osm.osm3s?.timestamp_osm_base, dem: 'IGN LiDAR HD MNT (RGE ALTI where missing), Géoplateforme WMS-R, sampled ≈ 1.8 m', colourRange: COLOUR_RANGE, months: MONTHS.map(m => m.m), hours: HOURS };

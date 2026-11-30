@@ -30,6 +30,13 @@ Owner: a scientist; answers short, in English; FR is the site default, EN via to
 #/comparer, #/trouver, #/methode), `map.js` (MapLibre, IGN DEM decoded in browser, LiDAR shading), `charts.js` (D3),
 `data.js` (loading, plain-language text, similarity), `i18n.js`. Vendor: maplibre-gl 5.24.1, d3 v7.
 
+## Official run list (since 30 Nov 2026)
+`scripts/fetch-official.mjs` reads the Lumiplan interactive map embedded on sybelles.ski (owner's OK to use it) into
+`data/sources/official.json`. `build.mjs` step 1b keeps only OSM ways that match an official run (same name within 1.5 km,
+else GPS line overlap ≥ 50 %, else all name words + colour), renames/recolours them officially (Haut/Bas halves merged
+when one OSM way spans both), adds official runs missing from OSM from their GPS line (`official: 'line'`), and lists the
+rest (`quality.official`). Debug a match with `DBG='name regex' node scripts/build.mjs`. Data © Les Sybelles / Lumiplan.
+
 ## Known limits
 Off-piste routes (freeride) and the Col du Glandon runs are excluded on purpose (`config.mjs` EXCLUDE_*; owner: nobody uses Col du Glandon).
 OSM coverage ≈ 145 named runs (resorts advertise more). Loose run ends are listed on the Method page and flagged
