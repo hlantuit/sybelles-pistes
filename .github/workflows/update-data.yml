@@ -33,7 +33,7 @@ jobs:
       - run: node scripts/fetch-osm.mjs
       - if: ${{ inputs.meltout }}
         run: node scripts/meltout.mjs
-      - run: node scripts/build.mjs
+      - run: if [ -f cache/skip ]; then echo 'no fresh OSM data, build skipped'; else node scripts/build.mjs; fi
       - name: Commit
         run: |
           git config user.name 'sybelles-bot'
