@@ -63,7 +63,8 @@ if (OFFICIAL) {
       const nb = base(w.name), ns = strip(w.name);
       sameBase = O.filter(o => o.b === nb);
       const rank = o => (strip(o.name) === ns ? 8 : 0) + (share(o) >= 0.2 ? 4 : 0) + (!o.pts.length ? 2 : 0) + (o.colour === w.colour ? 1 : 0);
-      const c = sameBase.filter(o => share(o) >= 0.2 || !o.pts.length).sort((a, b) => rank(b) - rank(a));
+      // a same-name run without an official line only counts when no official line runs under this piece
+      const c = sameBase.filter(o => share(o) >= 0.2 || (!o.pts.length && bs < 0.5)).sort((a, b) => rank(b) - rank(a));
       const m = w.coords[Math.floor(w.coords.length / 2)];
       const nearby = o => !o.pts.length || o.pts.some(p => hav(p, m) < 1500); // a same-name run in another resort is not this one
       const exact = O.filter(o => strip(o.name) === ns && nearby(o));
@@ -76,9 +77,12 @@ if (OFFICIAL) {
     if (!t) { if (!w.name && len < 400) { keep.push(w); continue; } officialReport.dropped.push({ name: w.name || null, colour: w.colour, osm: w.osm, len }); continue; }
     // an OSM way without "haut"/"bas" in its name that stands for both official halves (it covers the other half's line,
     // or the halves have no line) keeps the shared name: "Boulevards", not "Boulevards Bas"
-    const halves = O.filter(o => o !== t && o.b === t.b && /\b(haut|bas)$/i.test(o.name) && /\b(haut|bas)$/i.test(t.name));
+    // (only halves of the same colour: Chardon Haut is black and Chardon Bas red, they stay two runs)
+    if (/\b(haut|bas)$/i.test(t.name) && t.colour !== w.colour) { const alt = O.find(o => o !== t && o.b === t.b && o.colour === w.colour && /\b(haut|bas)$/i.test(o.name)); if (alt) t = alt; }
+    const halves = O.filter(o => o !== t && o.b === t.b && o.colour === t.colour && /\b(haut|bas)$/i.test(o.name) && /\b(haut|bas)$/i.test(t.name));
     const wHasHalf = /\b(haut|bas)\b/i.test(w.name || '');
-    const spans = !wHasHalf && halves.length && halves.some(o => share(o) >= 0.25 || !o.pts.length);
+    // OSM uses the plain name where the official map has Haut/Bas halves: every such OSM piece is the whole run
+    const spans = !wHasHalf && halves.length > 0;
     if (spans) halves.forEach(o => { o.used = true; });
     w.name = spans ? title(t.name.replace(/\s+(haut|bas)$/i, '')) : t.title; w.colour = t.colour; w.d = { green: 'novice', blue: 'easy', red: 'intermediate', black: 'advanced' }[t.colour]; w.official = spans ? 'base-' + t.b : t.id; t.used = true; officialReport.matched++;
     keep.push(w);
