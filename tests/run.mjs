@@ -10,7 +10,11 @@ const live = process.env.LIVE;
 const srv = live ? null : http.createServer((q, r) => { const p = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r); }).listen(8766);
 const base = live || 'http://localhost:8766/index.html';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const ctx = await browser.newContext({ viewport: { width: +(process.env.VW || 1400), height: +(process.env.VH || 900) } });
+// fake GPS fix in the middle of the longest run, to test the "locate me" pill
+const longest = JSON.parse(fs.readFileSync(path.join(root, 'data/runs.json'))).runs.filter(r => !r.liaison).sort((a, b) => b.len - a.len)[0];
+const lf = JSON.parse(fs.readFileSync(path.join(root, 'data/pistes.geojson'))).features.find(f => f.properties.id === longest.id);
+const lline = lf.geometry.coordinates.sort((a, b) => b.length - a.length)[0]; const [glon, glat] = lline[Math.floor(lline.length / 2)];
+const ctx = await browser.newContext({ viewport: { width: +(process.env.VW || 1400), height: +(process.env.VH || 900) }, geolocation: { longitude: glon, latitude: glat, accuracy: 15 }, permissions: ['geolocation'] });
 const page = await ctx.newPage();
 const errors = []; const misses = new Set();
 page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`[${m.type()}] ${m.text()}`); });
@@ -35,6 +39,10 @@ for (const lang of ['fr', 'en']) {
     if (lang === 'fr' || name === 'run') await page.screenshot({ path: `${out}/${lang}-${name}.png`, fullPage: true, timeout: 60000 });
   }
 }
+await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(4000);
+await page.click('.maplibregl-ctrl-geolocate').catch(e => errors.push('[locate] no button: ' + e.message)); await page.waitForTimeout(2500);
+console.log('LOCATE expected', longest.name, '->', await page.$eval('.here', e => (e.hidden ? '(hidden) ' : '') + e.textContent).catch(() => '(no pill)'));
+await page.screenshot({ path: `${out}/locate.png` });
 if (process.env.PROBE) console.log('PROBE', await page.evaluate(process.env.PROBE));
 console.log('ERRORS:\n' + [...new Set(errors)].slice(0, 40).join('\n')); console.log('MISSES:\n' + [...misses].join('\n'));
 await browser.close(); srv?.close();

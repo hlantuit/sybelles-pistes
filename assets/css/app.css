@@ -137,7 +137,17 @@ select { padding-right: 28px; }
 .legend span { display: inline-flex; align-items: center; gap: 5px; }
 .legend .lift { width: 14px; height: 2px; background: #fff; display: inline-block; }
 .maplibregl-ctrl-bottom-left { bottom: 50px; }
-@media (max-width: 640px) { .legend { display: none; } .maplibregl-ctrl-bottom-left { bottom: 0; } .mapcard { left: 10px; right: 10px; width: auto; bottom: 10px; } .mapbar { left: 10px; right: 10px; top: 10px; } }
+.here { position: absolute; z-index: 4; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: calc(100% - 130px); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; padding: 7px 14px; border: 1px solid rgba(127, 212, 255, 0.28); border-radius: 999px; background: var(--glass); backdrop-filter: blur(8px); color: var(--ink-2); font: inherit; font-size: 13px; line-height: 1.3; text-align: center; cursor: default; }
+.here[hidden] { display: none; }
+.here.link { cursor: pointer; }
+.here.link:hover { color: var(--ink); }
+.here b { color: var(--ink); font-weight: 700; }
+.here small { color: var(--ink-3); font-size: 11px; }
+.here .d { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.here .d.green { background: #2fc46b; } .here .d.blue { background: #3d8bff; } .here .d.red { background: #ff4b4b; } .here .d.black { background: #0a0a0a; box-shadow: 0 0 0 1.5px #eaf1fb; }
+.maplibregl-user-location-dot, .maplibregl-user-location-dot::before { background-color: #7fd4ff; }
+.maplibregl-user-location-accuracy-circle { background-color: rgba(127, 212, 255, 0.16); border: 1px solid rgba(127, 212, 255, 0.45); }
+@media (max-width: 640px) { .here { left: 56px; right: 10px; bottom: 40px; transform: none; max-width: none; } .legend { display: none; } .maplibregl-ctrl-bottom-left { bottom: 0; } .mapcard { left: 10px; right: 10px; width: auto; bottom: 10px; } .mapbar { left: 10px; right: 10px; top: 10px; } }
 
 /* ---------- key figures (timing board) ---------- */
 .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
