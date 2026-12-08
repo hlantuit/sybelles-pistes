@@ -1,3 +1,5 @@
+> **Moved.** This site is now part of [alps-snow](https://hlantuit.github.io/alps-snow/) (https://hlantuit.github.io/alps-snow/les-sybelles/pistes/); this repository only redirects there and is no longer updated. The code and data carry on in https://github.com/hlantuit/alps-snow.
+
 # CLAUDE.md — Sybelles, les pistes en chiffres
 
 Static site (GitHub Pages, branch `main`, root, no build step) with statistics for every ski run of Les Sybelles.

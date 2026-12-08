@@ -1,3 +1,5 @@
+> **Moved.** This site is now part of [alps-snow](https://hlantuit.github.io/alps-snow/) (https://hlantuit.github.io/alps-snow/les-sybelles/pistes/); this repository only redirects there and is no longer updated. The code and data carry on in https://github.com/hlantuit/alps-snow.
+
 # Sybelles — les pistes en chiffres
 
 Every ski run of **Les Sybelles** (Le Corbier, La Toussuire, Les Bottières, Saint-Jean-d'Arves, Saint-Sorlin-d'Arves,
